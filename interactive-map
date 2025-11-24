@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Europe Map</title>
+
+  <!-- amCharts Resources -->
+  <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+  <script src="https://cdn.amcharts.com/lib/5/map.js"></script>
+  <script src="https://cdn.amcharts.com/lib/5/geodata/worldLow.js"></script>
+  <script src="https://cdn.amcharts.com/lib/5/themes/Responsive.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent !important; /* Transparent background */
+    }
+    #chartdiv {
+      width: 100%;
+      height: 600px;
+      background: transparent !important;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="chartdiv"></div>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", function() {
+    setTimeout(function() {
+
+      var root = am5.Root.new("chartdiv");
+      root.setThemes([ am5themes_Responsive.new(root) ]);
+
+      var chart = root.container.children.push(
+        am5map.MapChart.new(root, {
+          panX: "translateX",
+          panY: "translateY",
+          projection: am5map.geoMercator(),
+          wheelY: "none",
+          background: am5.color("rgba(0,0,0,0)") // Transparent background
+        })
+      );
+
+      var selected = [
+        "AD","AT","BE","BG","CH","CZ","DE","DK","EE","ES","FI","FR",
+        "GB","GR","HR","HU","IE","IT","LI","LT","LU","LV","MC","NL",
+        "NO","PL","PT","RO","SE","SI","SK","SM","VA",
+        "TR","KZ","UZ"
+      ];
+
+      var selectedFill = am5.color("#221560");
+      var otherFill = am5.color("#c8d0e0");
+      var hoverFill = am5.color("#ffcd4b");
+
+      var polygonSeries = chart.series.push(
+        am5map.MapPolygonSeries.new(root, {
+          geoJSON: am5geodata_worldLow
+        })
+      );
+
+      polygonSeries.mapPolygons.template.setAll({
+        tooltipText: "{name}",
+        stroke: am5.color("#333333"),
+        strokeWidth: 2,
+        interactive: true
+      });
+
+      polygonSeries.mapPolygons.template.adapters.add("fill", function(fill, target) {
+        return selected.includes(target.dataItem.dataContext.id)
+          ? selectedFill
+          : otherFill;
+      });
+
+      polygonSeries.mapPolygons.template.events.on("pointerover", function(ev) {
+        if (selected.includes(ev.target.dataItem.dataContext.id)) {
+          ev.target.setAll({ fill: hoverFill });
+        }
+      });
+
+      polygonSeries.mapPolygons.template.events.on("pointerout", function(ev) {
+        if (selected.includes(ev.target.dataItem.dataContext.id)) {
+          ev.target.setAll({ fill: selectedFill });
+        } else {
+          ev.target.setAll({ fill: otherFill });
+        }
+      });
+
+      polygonSeries.mapPolygons.template.events.on("click", function(ev) {
+        if (selected.includes(ev.target.dataItem.dataContext.id)) {
+          alert("Selected: " + ev.target.dataItem.dataContext.name);
+        }
+      });
+
+      // Tighter zoom including Europe + TR + KZ + UZ
+      chart.zoomToGeoPoint({ latitude: 50, longitude: 20 }, 3.4);
+
+      setTimeout(() => root.resize(), 200);
+
+    }, 800);
+  });
+  </script>
+</body>
+</html>
